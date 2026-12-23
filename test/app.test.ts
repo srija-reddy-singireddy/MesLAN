@@ -99,6 +99,7 @@ test('groups, search and settings work', async () => {
   await asha.page.getByLabel('Group name').fill('Lunch club');
   await asha.page.getByRole('checkbox', { name: /Ben/ }).check();
   await asha.page.getByRole('button', { name: 'Create group' }).click();
+  await asha.page.getByRole('heading', { name: 'Lunch club' }).waitFor();
   await asha.page.getByLabel('Message', { exact: true }).fill('Pizza today?');
   await asha.page.getByRole('button', { name: 'Send' }).click();
   await ben.page.getByRole('complementary').getByRole('button', { name: /Lunch club/ }).click();
