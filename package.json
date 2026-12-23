@@ -1,7 +1,7 @@
 {
   "name": "meslan",
   "productName": "MesLAN",
-  "version": "0.0.1",
+  "version": "0.1.0-beta.1",
   "private": true,
   "description": "A modern LAN messenger that speaks the IP Messenger protocol. No server, no internet needed.",
   "license": "MIT",
@@ -19,13 +19,15 @@
     "build": "node scripts/build.mjs",
     "start": "npm run build && electron .",
     "typecheck": "tsc --noEmit",
-    "test": "install-electron && npm run build && vitest run"
+    "test": "install-electron && npm run build && vitest run",
+    "dist": "npm run build && electron-builder --publish never"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.1",
     "react": "^19.3.1",
@@ -35,5 +37,77 @@
   },
   "dependencies": {
     "iconv-lite": "^0.7.3"
-  }
+  },
+  "homepage": "https://github.com/srija-reddy-singireddy/MesLAN",
+  "build": {
+    "appId": "io.github.srija-reddy-singireddy.meslan",
+    "files": [
+      "dist/**",
+      "package.json",
+      "!node_modules"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "artifactName": "MesLAN-${version}-${os}-${arch}.${ext}",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.business",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "MesLAN finds and messages people on your local network."
+      }
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Network",
+      "maintainer": "Srija Reddy Singireddy <193742510+srija-reddy-singireddy@users.noreply.github.com>",
+      "synopsis": "LAN messenger that speaks the IP Messenger protocol",
+      "syncDesktopName": true
+    }
+  },
+  "desktopName": "meslan.desktop"
 }
