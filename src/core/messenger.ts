@@ -62,7 +62,7 @@ export class Messenger extends EventEmitter<Events> {
   private readonly conversations: Map<string, Conversation>;
   /** Protocol names of group members, by peer id. */
   private readonly memberNames: Record<string, [string, string]>;
-  private readonly downloads = new Map<string, AbortController>();
+  private readonly downloads = new Map<string, { controller: AbortController; done: Promise<void> }>();
   private networkError?: string;
 
   constructor(private readonly o: MessengerOptions) {
@@ -129,8 +129,11 @@ export class Messenger extends EventEmitter<Events> {
   }
 
   async stop(): Promise<void> {
-    for (const d of this.downloads.values()) d.abort();
+    for (const d of this.downloads.values()) d.controller.abort();
+    await Promise.allSettled([...this.downloads.values()].map((d) => d.done));
     await this.node.stop();
+    // Sends still waiting for an answer must not touch the history any more.
+    this.node.removeAllListeners().on('error', () => {});
   }
 
   async retryNetwork(): Promise<void> {
@@ -410,7 +413,18 @@ export class Messenger extends EventEmitter<Events> {
     return created;
   }
 
-  async download(conversationId: string, messageId: string, attachmentId: string): Promise<void> {
+  download(conversationId: string, messageId: string, attachmentId: string): Promise<void> {
+    const running = this.downloads.get(attachmentId);
+    if (running) return running.done;
+    const controller = new AbortController();
+    const done = this.runDownload(conversationId, messageId, attachmentId, controller).finally(() =>
+      this.downloads.delete(attachmentId),
+    );
+    this.downloads.set(attachmentId, { controller, done });
+    return done;
+  }
+
+  private async runDownload(conversationId: string, messageId: string, attachmentId: string, controller: AbortController): Promise<void> {
     const find = () => {
       const m = this.store.get(conversationId, messageId);
       const a = m?.attachments.find((x) => x.id === attachmentId);
@@ -428,10 +442,8 @@ export class Messenger extends EventEmitter<Events> {
     };
 
     const found = find();
-    if (!found || found.m.from === 'me' || this.downloads.has(attachmentId) || found.a.state === 'done') return;
+    if (!found || found.m.from === 'me' || found.a.state === 'done') return;
     const { m, a } = found;
-    const controller = new AbortController();
-    this.downloads.set(attachmentId, controller);
     update({ state: 'downloading', received: 0, error: undefined });
     const file: FileEntry = { fileId: a.fileId, name: a.name, size: a.size, mtime: a.mtime, attr: a.attr };
     const dir = a.kind === 'image' ? join(this.o.dataDir, 'images') : this.settings.downloadDir;
@@ -448,12 +460,10 @@ export class Messenger extends EventEmitter<Events> {
     } catch (error) {
       if (controller.signal.aborted) update({ state: 'offered', received: undefined });
       else update({ state: 'failed', error: (error as Error).message });
-    } finally {
-      this.downloads.delete(attachmentId);
     }
   }
 
   cancelDownload(attachmentId: string): void {
-    this.downloads.get(attachmentId)?.abort();
+    this.downloads.get(attachmentId)?.controller.abort();
   }
 }

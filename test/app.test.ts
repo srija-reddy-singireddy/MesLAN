@@ -22,7 +22,10 @@ async function launch(name: string, other: number, port: number): Promise<Copy> 
   // Chromium's sandbox is unavailable on many Linux CI machines.
   const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.', `--data-dir=${dir}`, `--port=${port}`];
   const app = await electron.launch({ args });
-  return { app, page: await app.firstWindow(), dir, port };
+  const page = await app.firstWindow();
+  // Shorter than the test limit, so a failure names the step that got stuck.
+  page.setDefaultTimeout(10_000);
+  return { app, page, dir, port };
 }
 
 let asha: Copy;
