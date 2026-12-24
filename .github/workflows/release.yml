@@ -1,9 +1,9 @@
 name: Release
 
-# Pushing a tag such as v0.1.0 builds installers and publishes them.
+# Started by hand from the Actions page. Builds installers for the version in
+# package.json, then creates its tag and release.
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -50,9 +50,9 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
         run: |
+          TAG="v$(jq -r .version package.json)"
           (cd installers && sha256sum * > SHA256SUMS.txt)
           notes="docs/releases/$TAG.md"
           [[ "$TAG" == *-* ]] && prerelease=--prerelease
-          gh release create "$TAG" installers/* --title "MesLAN $TAG" --notes-file "$notes" ${prerelease:-}
+          gh release create "$TAG" installers/* --target "$GITHUB_SHA" --title "MesLAN $TAG" --notes-file "$notes" ${prerelease:-}

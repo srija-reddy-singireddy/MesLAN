@@ -39,4 +39,4 @@ Please add a test for anything you fix or add. On Linux without a screen, use `x
 
 ## Releases
 
-Set the version in `package.json`, add `docs/releases/v<version>.md`, and push a tag named `v<version>`.
+Set the version in `package.json`, add `docs/releases/v<version>.md`, and run the **Release** workflow from the Actions page. It builds the installers, then creates the tag and the release.
