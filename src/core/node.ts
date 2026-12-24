@@ -604,7 +604,7 @@ export class LanNode extends EventEmitter<Events> {
     this.emit('message', {
       peer,
       packetNo: p.packetNo,
-      text: (sections[0] ?? '').replaceAll('\r\n', '\n'),
+      text: (sections[0] ?? '').replaceAll('\r\n', '\n').trimEnd(),
       files,
       extension,
       encrypted,

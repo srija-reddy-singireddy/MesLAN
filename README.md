@@ -4,7 +4,7 @@
 
 Chat and share files with everyone on your local network. No server, no account and no internet needed.
 
-MesLAN speaks the IP Messenger protocol, so it also works with people who use IP Messenger and similar apps.
+MesLAN speaks the IP Messenger protocol, so it also works with people who use IP Messenger and similar apps. It has been tested with IP Messenger 5.9.4 and iptux 0.8.4.
 
 > **Beta.** MesLAN works, but it is new. Please [report](https://github.com/srija-reddy-singireddy/MesLAN/issues) anything that goes wrong.
 

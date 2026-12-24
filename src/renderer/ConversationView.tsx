@@ -26,10 +26,10 @@ function AttachmentView({ m, a }: { m: Message; a: Attachment }) {
       <div>
         <strong title={a.name}>{a.name}</strong>
         <small>
-          {a.state === 'downloading' ? `${percent}% of ${sizeText(a.size)}` : a.size > 0 || a.kind === 'file' ? sizeText(a.size) : 'Folder'}
+          {a.state === 'downloading' ? (a.size > 0 ? `${percent}% of ${sizeText(a.size)}` : sizeText(a.received ?? 0)) : a.size > 0 || a.kind === 'file' ? sizeText(a.size) : 'Folder'}
           {a.state === 'failed' && ` · ${a.error ?? 'Not finished'}`}
         </small>
-        {a.state === 'downloading' && <progress max={100} value={percent} aria-label={`Downloading ${a.name}`} />}
+        {a.state === 'downloading' && <progress max={100} value={a.size > 0 ? percent : undefined} aria-label={`Downloading ${a.name}`} />}
       </div>
       {a.state === 'downloading' && <button type="button" onClick={() => void api.cancelDownload(a.id)}>Cancel</button>}
       {a.state === 'offered' && <button type="button" onClick={download}>Download</button>}
