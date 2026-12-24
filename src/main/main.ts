@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { hostname, userInfo } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
-  app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, protocol, safeStorage, shell, Tray,
+  app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, protocol, safeStorage, session, shell, Tray,
 } from 'electron';
 import { generatePrivateKey, loadPrivateKey, type OwnKey } from '../core/crypto';
 import { Messenger } from '../core/messenger';
@@ -57,7 +57,6 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      // Spell checking would download dictionaries from the internet.
       spellcheck: false,
     },
   });
@@ -211,6 +210,11 @@ async function start(): Promise<void> {
     return allowed[name]!(...(args as never[]));
   });
   protocol.handle('meslan-image', serveImage);
+
+  // Nothing may be fetched from the internet, and spell checking would download dictionaries.
+  session.defaultSession.setSpellCheckerLanguages([]);
+  session.defaultSession.setSpellCheckerEnabled(false);
+  session.defaultSession.setSpellCheckerDictionaryDownloadURL('meslan-image://none/');
 
   await messenger.start();
   createTray();

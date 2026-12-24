@@ -11,7 +11,7 @@ interface Copy {
   port: number;
 }
 
-async function launch(name: string, other: number, port: number): Promise<Copy> {
+async function launch(name: string, other: number, port: number, extra: string[] = []): Promise<Copy> {
   const dir = newDir();
   // Settings prepared in advance, so the two copies can find each other on one computer.
   mkdirSync(join(dir, 'messenger'), { recursive: true });
@@ -20,7 +20,7 @@ async function launch(name: string, other: number, port: number): Promise<Copy> 
     JSON.stringify({ name, extraAddresses: [`127.0.0.1:${other}`], downloadDir: join(dir, 'downloads'), notifications: false }),
   );
   // Chromium's sandbox is unavailable on many Linux CI machines.
-  const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.', `--data-dir=${dir}`, `--port=${port}`];
+  const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.', `--data-dir=${dir}`, `--port=${port}`, ...extra];
   const app = await electron.launch({ args });
   const page = await app.firstWindow();
   // Shorter than the test limit, so a failure names the step that got stuck.
@@ -50,6 +50,19 @@ test('the page has no access to Node.js', async () => {
   expect(await asha.page.evaluate(() => typeof (globalThis as { require?: unknown }).require)).toBe('undefined');
   expect(await asha.page.evaluate(() => typeof (globalThis as { process?: unknown }).process)).toBe('undefined');
 });
+
+test('nothing is requested from the internet', async () => {
+  const logDir = newDir();
+  const log = join(logDir, 'network.json');
+  const copy = await launch('Chen', newPort(), newPort(), [`--log-net-log=${log}`]);
+  await new Promise((ok) => setTimeout(ok, 3000));
+  await copy.app.close();
+  const text = readFileSync(log, 'utf8');
+  expect(text.length).toBeGreaterThan(1000);
+  expect(text.match(/https?:\/\/[^"]+/g) ?? []).toEqual([]);
+  removeDir(copy.dir);
+  removeDir(logDir);
+}, 60_000);
 
 test('two people chat through the interface', async () => {
   await nav(asha.page, 'People').click();
